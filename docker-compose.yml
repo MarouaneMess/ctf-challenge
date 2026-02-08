@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # WEB Challenge Service
+  # ============================================
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: forgotten-ctf-web
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - ctf_network
+    restart: unless-stopped
+    volumes:
+      - ./web/.env.example:/app/.env:ro
+
+  # ============================================
+  # PWN Challenge Service
+  # ============================================
+  pwn:
+    build:
+      context: ./pwn
+      dockerfile: Dockerfile
+    container_name: forgotten-ctf-pwn
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./pwn/opt/legacy:/opt/legacy:ro
+    networks:
+      - ctf_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "5000"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ============================================
+  # Challenge Artifacts Server (NGINX)
+  # Serves: backup.enc, binary, disk.img, repo.zip
+  # ============================================
+  attachments:
+    image: nginx:alpine
+    container_name: forgotten-ctf-attachments
+    ports:
+      - "8080:80"
+    volumes:
+      - ./attachments:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - ctf_network
+    restart: unless-stopped
+
+networks:
+  ctf_network:
+    driver: bridge
+
+volumes:
+  ctf_data:
+    driver: local

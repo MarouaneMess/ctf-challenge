@@ -1,0 +1,2 @@
+# No dependencies required for forensic generation
+# Uses only Python stdlib for disk image creation
